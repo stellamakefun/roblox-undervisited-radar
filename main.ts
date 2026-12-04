@@ -77,20 +77,26 @@ function clamp(x, lo, hi) {
 }
 
 function main() {
-  // Locate the case: explicit paths, else the single file under /input.
+  // Locate the case: explicit paths, else the mounted input directory
+  // (MAKEFUN_INPUT_DIR in the sandbox; /input in the container), else
+  // ./input for local runs.
   let inPath = process.argv[2];
   let outPath = process.argv[3];
   if (!inPath) {
-    const dir = existsSync("/input") ? "/input" : "./input";
-    const files = readdirSync(dir)
+    const inDir =
+      process.env.MAKEFUN_INPUT_DIR ||
+      (existsSync("/input") ? "/input" : "./input");
+    const outDir =
+      process.env.MAKEFUN_OUTPUT_DIR || "/output";
+    const files = readdirSync(inDir)
       .filter((f) => f.endsWith(".in"))
       .sort();
     if (files.length === 0) {
-      process.stderr.write("no .in file under " + dir + "\n");
+      process.stderr.write("no .in file under " + inDir + "\n");
       process.exit(1);
     }
-    inPath = join(dir, files[0]);
-    outPath = join("/output", basename(files[0]).replace(/\.in$/, "") + ".out");
+    inPath = join(inDir, files[0]);
+    outPath = join(outDir, basename(files[0]).replace(/\.in$/, "") + ".out");
   }
   if (!outPath) outPath = inPath.replace(/\.in$/, "") + ".out";
 
